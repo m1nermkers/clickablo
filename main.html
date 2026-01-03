@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>은화 & 골드 타이쿤 2026: 온라인</title>
+    <style>
+        :root {
+            --bg: #020617; --card: #1e293b; --panel: #0f172a; 
+            --silver: #94a3b8; --gold: #f59e0b; --text: #f8fafc; --border: #334155;
+            --success: #22c55e; --danger: #ef4444; --cp: #06b6d4;
+            --common: #475569; --rare: #3b82f6; --epic: #a855f7; --legend: #f59e0b;
+            --val-base: #ffffff; --val-upg: #f97316; --val-lv: #a855f7;
+        }
+        body {
+            font-family: 'Pretendard', sans-serif; background-color: var(--bg); color: var(--text);
+            margin: 0; display: flex; flex-direction: column; align-items: center;
+            height: 100vh; overflow: hidden; user-select: none;
+        }
+
+        /* 로그인 오버레이 스타일 */
+        #login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg); z-index: 200; display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+        .login-box {
+            background: var(--card); padding: 30px; border-radius: 15px; border: 1px solid var(--border);
+            width: 80%; max-width: 300px; text-align: center;
+        }
+        .login-input {
+            width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 5px;
+            border: 1px solid var(--border); background: var(--panel); color: white; box-sizing: border-box;
+        }
+        .login-btn {
+            width: 100%; padding: 12px; border-radius: 5px; border: none; font-weight: bold; cursor: pointer; margin-top: 5px;
+        }
+        .btn-blue { background: #3b82f6; color: white; }
+        .btn-green { background: #22c55e; color: white; }
+
+        /* 기존 스타일 유지 */
+        .main-nav { display: none; width: 100%; background: var(--panel); border-bottom: 1px solid var(--border); } /* 로그인 전 숨김 */
+        .nav-item { flex: 1; padding: 15px; text-align: center; cursor: pointer; color: #64748b; font-weight: bold; font-size: 0.9rem; transition: 0.2s; }
+        .nav-item.active { color: var(--silver); background: rgba(148, 163, 184, 0.1); border-bottom: 2px solid var(--silver); }
+
+        .res-bar { display: none; justify-content: space-around; width: 100%; padding: 10px 0; background: rgba(15,23,42,0.8); border-bottom: 1px solid var(--border); }
+        .res-val { font-size: 1.1rem; font-weight: 800; }
+        #log { height: 24px; line-height: 24px; font-size: 0.85rem; color: var(--gold); text-align: center; width: 100%; background: rgba(0,0,0,0.3); overflow: hidden; }
+
+        .content { display: none; flex: 1; width: 100%; position: relative; justify-content: center; align-items: center; }
+        .game-screen { display: none; flex-direction: column; align-items: center; width: 100%; height: 100%; justify-content: flex-start; padding-top: 20px; box-sizing: border-box; }
+        .game-screen.active { display: flex; }
+
+        .click-target { width: 130px; height: 130px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 3.5rem; cursor: pointer; background: var(--card); border: 2px solid var(--border); margin-bottom: 20px; transition: transform 0.1s; margin-top: 50px; }
+        .click-target:active { transform: scale(0.95); }
+
+        .bottom-panel { display: none; width: 100%; max-width: 500px; background: var(--panel); border-top: 1px solid var(--border); height: 400px; flex-direction: column; }
+        .sub-tabs { display: flex; background: #1e293b; }
+        .sub-btn { flex: 1; padding: 12px 5px; background: none; border: none; color: #64748b; cursor: pointer; font-weight: bold; font-size: 0.85rem; }
+        .sub-btn.active { background: var(--panel); color: #fff; border-bottom: 2px solid var(--silver); }
+        .content-area { flex: 1; overflow-y: auto; padding: 15px; }
+
+        .upgrade-box { width: 85%; background: rgba(30, 41, 59, 0.5); padding: 20px; border-radius: 15px; border: 1px solid var(--border); text-align: center; margin-top: 30px; }
+        .upg-slot-container { display: flex; justify-content: center; margin: 20px 0; }
+        .upg-info { font-size: 0.9rem; color: #cbd5e1; margin-bottom: 15px; line-height: 1.6; }
+        .upg-btn { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #fff; font-weight: bold; padding: 12px 40px; border: none; border-radius: 30px; cursor: pointer; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4); }
+        .upg-btn:disabled { background: #475569; box-shadow: none; cursor: not-allowed; opacity: 0.7; }
+
+        .ranking-board { width: 90%; background: rgba(30, 41, 59, 0.5); border-radius: 10px; border: 1px solid var(--border); overflow: hidden; max-height: 80%; overflow-y: auto; }
+        .rank-row { display: grid; grid-template-columns: 1fr 2fr 1fr 1.5fr; padding: 12px 10px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.85rem; align-items: center; }
+        .rank-header { background: #0f172a; font-weight: bold; color: #94a3b8; border-bottom: 2px solid var(--border); position: sticky; top: 0; }
+        .rank-1 { color: #f59e0b; font-weight: bold; } 
+        .rank-2 { color: #94a3b8; font-weight: bold; } 
+        .rank-3 { color: #b45309; font-weight: bold; } 
+        .my-rank { background: rgba(34, 197, 94, 0.15); border: 1px solid var(--success); box-shadow: 0 0 10px rgba(34, 197, 94, 0.1) inset; }
+
+        .grid-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .item-slot { aspect-ratio: 1; background: #0f172a; border: 2px solid #334155; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; position: relative; overflow: hidden; }
+        .slot-stars { position: absolute; top: 2px; left: 3px; font-size: 0.6rem; color: #f59e0b; text-shadow: 0 0 2px black; font-weight: bold; z-index: 5; letter-spacing: -1px; }
+        .slot-up { position: absolute; top: 2px; right: 3px; font-size: 0.7rem; color: var(--success); text-shadow: 0 0 3px black; font-weight: bold; z-index: 5; animation: bounce 1s infinite; }
+        .slot-lv { position: absolute; bottom: 2px; right: 3px; font-size: 0.7rem; color: #fff; text-shadow: 0 0 3px black; font-weight: bold; z-index: 5; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+
+        .border-common { border-color: var(--common); }
+        .border-rare { border-color: var(--rare); box-shadow: 0 0 5px rgba(59, 130, 246, 0.3); }
+        .border-epic { border-color: var(--epic); box-shadow: 0 0 8px rgba(168, 85, 247, 0.4); }
+        .border-legend { border-color: var(--legend); box-shadow: 0 0 10px rgba(245, 158, 11, 0.4); }
+        .border-legend::after { content: ""; position: absolute; top: -50%; left: -150%; width: 100%; height: 200%; background: linear-gradient(to right, transparent 0%, rgba(255,255,255,0.05) 40%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0.05) 60%, transparent 100%); transform: rotate(30deg); animation: sparkle 3s infinite; }
+        @keyframes sparkle { 0% { left: -150%; } 20% { left: 150%; } 100% { left: 150%; } }
+
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; }
+        .modal-content { background: var(--card); width: 85%; max-width: 340px; padding: 20px; border-radius: 12px; border: 1px solid var(--border); position: relative; }
+        .mythic-tag { color: var(--gold); font-weight: bold; margin-top: 5px; display: block; border-top: 1px dashed #444; padding-top: 5px; }
+        .affix-opt { color: #f59e0b; font-weight: bold; text-shadow: 0 0 2px rgba(245, 158, 11, 0.3); }
+        
+        .val-base { color: var(--val-base); }
+        .val-upg { color: var(--val-upg); font-weight: bold; }
+        .val-lv { color: var(--val-lv); }
+        .paren { color: var(--val-lv); }
+        .cp-display { font-size: 1.5rem; font-weight: 900; color: var(--cp); text-align: center; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 2px solid var(--border); text-shadow: 0 0 10px rgba(6,182,212,0.5); }
+        .cp-change-box { background: rgba(0,0,0,0.4); padding: 8px; border-radius: 5px; margin-top: 10px; text-align: center; font-size: 0.9rem; }
+        
+        .exp-container { margin-top: 10px; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+        .exp-bar-bg { width: 100%; height: 8px; background: #222; border-radius: 4px; overflow: hidden; }
+        .exp-bar-fill { height: 100%; background: linear-gradient(90deg, #a855f7, #d8b4fe); width: 0%; transition: width 0.3s; }
+        .hp-bar-bg { width: 220px; height: 18px; background: #333; border-radius: 9px; overflow: hidden; margin: 10px 0; border: 1px solid #555; }
+        .hp-bar-fill { height: 100%; background: var(--danger); width: 100%; }
+        .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); align-items: center; }
+        .shop-item { padding:15px; background:rgba(255,255,255,0.05); border-radius:10px; margin-bottom:10px; }
+        .shop-btn { width:100%; padding:10px; background:var(--gold); border:none; border-radius:5px; font-weight:bold; cursor:pointer; color:#0f172a; margin-top:10px; transition:0.2s; }
+        .shop-btn:active { transform:scale(0.95); }
+    </style>
+</head>
+<body>
+
+    <div id="login-overlay">
+        <h1 style="color:var(--gold); margin-bottom:10px;">👑 타이쿤 2026</h1>
+        <div class="login-box">
+            <input type="text" id="login-id" class="login-input" placeholder="아이디">
+            <input type="password" id="login-pw" class="login-input" placeholder="비밀번호">
+            <button class="login-btn btn-blue" onclick="tryLogin()">로그인 (이어하기)</button>
+            <button class="login-btn btn-green" onclick="trySignup()">회원가입 (새로하기)</button>
+            <div id="login-msg" style="margin-top:10px; font-size:0.8rem; color:#ef4444;"></div>
+        </div>
+    </div>
+
+    <nav class="main-nav">
+        <div class="nav-item active" onclick="showMain('upgrade', this)">⚒️ 강화</div>
+        <div class="nav-item" onclick="showMain('dungeon', this)">⚔️ 던전</div>
+        <div class="nav-item" onclick="showMain('exchange', this)">💰 거래소</div>
+        <div class="nav-item" onclick="showMain('ranking', this)">🏆 랭킹</div>
+    </nav>
+
+    <div class="res-bar">
+        <div class="res-item"><span id="res-silver" class="res-val">0</span><span style="font-size:0.7rem; margin-left:4px;">은화</span></div>
+        <div class="res-item"><span id="res-gold" class="res-val" style="color:var(--gold)">0</span><span style="font-size:0.7rem; margin-left:4px;">골드</span></div>
+    </div>
+
+    <div id="log">로그인 대기 중...</div>
+
+    <main class="content">
+        <section id="upgrade-screen" class="game-screen active">
+            <div class="upgrade-box">
+                <h2 style="margin:0 0 10px 0; color:#fff;">아이템 강화</h2>
+                <div style="font-size:0.8rem; color:#94a3b8;">인벤토리에서 아이템을 선택하세요</div>
+                <div class="upg-slot-container">
+                    <div id="upg-target-slot" class="item-slot" style="width:100px; height:100px; cursor:default;">
+                        <span style="font-size:0.8rem; color:#666;">Empty</span>
+                    </div>
+                </div>
+                <div id="upg-info-area" class="upg-info">강화할 아이템이 없습니다.</div>
+                <button id="upg-action-btn" class="upg-btn" onclick="doUpgrade()" disabled>강화하기</button>
+            </div>
+        </section>
+
+        <section id="dungeon-screen" class="game-screen">
+            <div style="display:flex; align-items:center; gap:15px; margin-bottom:10px; margin-top:50px;">
+                <button onclick="changeFloor(-1)" style="background:none; border:1px solid #333; color:white; padding:5px 10px; cursor:pointer;">◀</button>
+                <div style="font-size:1.2rem; font-weight:bold;"><span id="cur-floor">1</span>층</div>
+                <button id="next-btn" onclick="changeFloor(1)" style="background:none; border:1px solid #333; color:white; padding:5px 10px; cursor:pointer;">▶</button>
+            </div>
+            <div class="hp-bar-bg"><div id="hp-fill" class="hp-bar-fill"></div></div>
+            <div style="font-size:0.8rem; margin-bottom:15px;"><span id="cur-hp">0</span> / <span id="max-hp">0</span></div>
+            <div class="click-target" onclick="attack()">😈</div>
+        </section>
+
+        <section id="exchange-screen" class="game-screen">
+            <div style="text-align:center; margin-top:50px;">
+                <h3 style="color:var(--gold);">은화/골드 거래소</h3>
+                <div style="margin:10px 0; font-size:1.1rem;">1 골드 = <span id="cur-rate" style="color:var(--silver); font-weight:bold;">10</span> 은화</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-bottom:10px;">거래 수수료: 3%</div>
+                <input type="number" id="trade-amt" value="1" style="padding:10px; width:120px; text-align:center; border-radius:5px; border:none; margin-bottom:10px;">
+                <div style="display:flex; gap:10px; justify-content:center;">
+                    <button style="background:var(--gold); padding:10px 20px; border:none; border-radius:5px; font-weight:bold; cursor:pointer;" onclick="trade('buy')">구매</button>
+                    <button style="background:var(--silver); padding:10px 20px; border:none; border-radius:5px; font-weight:bold; cursor:pointer;" onclick="trade('sell')">판매</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="ranking-screen" class="game-screen">
+            <h3 style="color:var(--gold); margin-top:20px;">🏆 서버 랭킹</h3>
+            <div class="ranking-board">
+                <div class="rank-row rank-header">
+                    <span>순위</span><span>이름</span><span>Lv</span><span>전투력</span>
+                </div>
+                <div id="ranking-list"></div>
+            </div>
+            <div style="font-size:0.8rem; color:#64748b; margin-top:10px;">* 실시간으로 내 전투력이 반영됩니다.</div>
+        </section>
+    </main>
+
+    <footer class="bottom-panel">
+        <div class="sub-tabs">
+            <button class="sub-btn active" onclick="showSub('equip-sub', this)">장비</button>
+            <button class="sub-btn" onclick="showSub('inv-sub', this)">인벤</button>
+            <button class="sub-btn" onclick="showSub('stat-sub', this)">스탯</button>
+            <button class="sub-btn" onclick="showSub('shop-sub', this)">상점</button>
+        </div>
+
+        <div class="content-area">
+            <div id="equip-sub">
+                <div class="grid-container" id="equip-grid"></div>
+            </div>
+            <div id="inv-sub" style="display:none;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.8rem; color:#94a3b8;">
+                    <span>가방 (<span id="inv-count">0</span>/<span id="inv-max">20</span>)</span>
+                    <span style="cursor:pointer; color:var(--text);" onclick="testDraw()">🎲 테스트 드랍</span>
+                </div>
+                <div class="grid-container" id="inv-grid"></div>
+            </div>
+            <div id="stat-sub" style="display:none;">
+                <div class="stat-row">
+                    <span style="font-weight:bold; font-size:1.1rem;">Lv.<span id="char-lv">1</span></span>
+                    <button onclick="openStatDetail()" style="padding:4px 8px; font-size:0.75rem; background:#334155; color:#fff; border:none; border-radius:4px; cursor:pointer;">📊 상세정보</button>
+                </div>
+                <div class="stat-row"><span>💪 힘 (STR)</span><div><span id="st-str">0</span> <button onclick="addStat('str')" style="background:var(--success); border:none; border-radius:3px; padding:2px 6px; cursor:pointer; color:white; margin-left:5px;">+</button></div></div>
+                <div class="stat-row"><span>🎯 민첩 (AGI)</span><div><span id="st-agi">0</span> <button onclick="addStat('agi')" style="background:var(--success); border:none; border-radius:3px; padding:2px 6px; cursor:pointer; color:white; margin-left:5px;">+</button></div></div>
+                <div class="stat-row"><span>🧠 지능 (INT)</span><div><span id="st-int">0</span> <button onclick="addStat('int')" style="background:var(--success); border:none; border-radius:3px; padding:2px 6px; cursor:pointer; color:white; margin-left:5px;">+</button></div></div>
+                <div style="color:var(--gold); font-size:0.8rem; margin-top:5px;">보유 포인트: <span id="stat-pt">0</span></div>
+
+                <div class="exp-container">
+                    <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#a855f7; margin-bottom:5px;">
+                        <span>EXP</span>
+                        <span><span id="exp-num">0</span> / <span id="exp-max">100</span> (<span id="exp-pct">0</span>%)</span>
+                    </div>
+                    <div class="exp-bar-bg"><div id="exp-fill" class="exp-bar-fill"></div></div>
+                </div>
+            </div>
+            <div id="shop-sub" style="display:none;">
+                <div class="shop-item">
+                    <div style="font-weight:bold;">🎒 가방 확장 (+4칸)</div>
+                    <div style="font-size:0.8rem; color:#94a3b8; margin-top:5px;">인벤토리 용량을 늘립니다.</div>
+                    <button onclick="expandInventory()" class="shop-btn">비용: <span id="inv-cost-display">50</span> 골드</button>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div id="item-modal" class="modal">
+        <div class="modal-content">
+            <span onclick="closeModal('item-modal')" style="position:absolute; right:15px; top:10px; cursor:pointer; font-size:1.5rem; color:#64748b;">&times;</span>
+            <div id="m-name" style="font-size:1.2rem; font-weight:bold; margin-bottom:5px;">장비 이름</div>
+            <div id="m-rank" style="font-size:0.85rem; margin-bottom:15px; font-weight:bold; padding:2px 6px; border-radius:4px; display:inline-block;">등급</div>
+            <div id="m-opts" style="font-size:0.9rem; line-height:1.6; border-top:1px solid #334155; padding-top:10px; margin-bottom:20px;"></div>
+            <div id="m-cp-diff" class="cp-change-box" style="display:none;"></div>
+            <div id="m-btns" style="display:flex; gap:10px; margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <div id="stat-detail-modal" class="modal">
+        <div class="modal-content">
+            <span onclick="closeModal('stat-detail-modal')" style="position:absolute; right:15px; top:10px; cursor:pointer; font-size:1.5rem; color:#64748b;">&times;</span>
+            <div style="font-size:1.1rem; font-weight:bold; margin-bottom:15px; border-bottom:1px solid #333; padding-bottom:10px; color:#cbd5e1;">📊 상세 스탯 정보</div>
+            <div id="sd-content" style="font-size:0.85rem; line-height:1.8;"></div>
+        </div>
+    </div>
+
+    <script>
+        // ▼▼▼ 여기에 구글 배포 URL을 넣으세요 ▼▼▼
+        const SERVER_URL = "https://script.google.com/macros/s/AKfycbwHnCbLZXmIHz-1zze0AXXmlTwcqmd5DxVmOr2Wikc4wd_g9LuYn2GBMweYyskDuRbr/exec"; 
+
+        // 게임 상태 (로그인 전엔 빈 껍데기)
+        const itemIcons = { weapon:"⚔️", head:"🪖", body:"👕", pants:"👖", boots:"👞", neck:"📿", brac:"⌚", ring:"💍" };
+        const ranks = [
+            { id:0, name:"일반", cls:"border-common", txt:"var(--common)", mul:1 },
+            { id:1, name:"희귀", cls:"border-rare", txt:"var(--rare)", mul:2.5 },
+            { id:2, name:"영웅", cls:"border-epic", txt:"var(--epic)", mul:5 },
+            { id:3, name:"신화", cls:"border-legend", txt:"var(--legend)", mul:10 }
+        ];
+
+        let game = {
+            silver: 0, gold: 0, lv: 1, exp: 0, maxExp: 100, statPt: 0,
+            baseStr: 0, baseAgi: 0, baseInt: 0,
+            floor: 1, maxFloor: 1, mobHp: 100, mobMax: 100, rate: 10,
+            inventory: [], invMax: 20, invCost: 50,
+            equipment: { weapon:null, head:null, body:null, pants:null, boots:null, neck:null, brac:null, ring1:null, ring2:null },
+            upgradeTargetIdx: -1
+        };
+
+        let userId = null; // 로그인 후 설정됨
+
+        // --- 로그인 시스템 ---
+        function tryLogin() {
+            const id = document.getElementById('login-id').value;
+            const pw = document.getElementById('login-pw').value;
+            const msg = document.getElementById('login-msg');
+
+            if (!id || !pw) { msg.innerText = "아이디와 비밀번호를 입력하세요."; return; }
+            msg.innerText = "로그인 중...";
+
+            fetch(SERVER_URL, {
+                method: "POST",
+                body: JSON.stringify({ action: "login", id: id, pw: pw })
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res.result === "success") {
+                    userId = id;
+                    // 데이터 불러오기 및 적용
+                    if (res.data && Object.keys(res.data).length > 0) {
+                        Object.assign(game, res.data);
+                    }
+                    startGame();
+                } else {
+                    msg.innerText = res.message;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                msg.innerText = "서버 연결 오류";
+            });
+        }
+
+        function trySignup() {
+            const id = document.getElementById('login-id').value;
+            const pw = document.getElementById('login-pw').value;
+            const msg = document.getElementById('login-msg');
+
+            if (!id || !pw) { msg.innerText = "아이디와 비밀번호를 입력하세요."; return; }
+            msg.innerText = "가입 처리 중...";
+
+            // 초기 데이터 전송
+            fetch(SERVER_URL, {
+                method: "POST",
+                body: JSON.stringify({ action: "signup", id: id, pw: pw, data: game })
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res.result === "success") {
+                    alert("가입 완료! 로그인해주세요.");
+                    msg.innerText = "가입 완료.";
+                } else {
+                    msg.innerText = res.message;
+                }
+            })
+            .catch(err => msg.innerText = "서버 연결 오류");
+        }
+
+        function startGame() {
+            document.getElementById('login-overlay').style.display = 'none';
+            document.querySelector('.main-nav').style.display = 'flex';
+            document.querySelector('.res-bar').style.display = 'flex';
+            document.querySelector('.content').style.display = 'flex';
+            document.querySelector('.bottom-panel').style.display = 'flex';
+            document.getElementById('upgrade-screen').classList.add('active'); // 첫 화면
+            
+            log(`${userId}님 환영합니다!`);
+            
+            // 게임 루프 시작
+            spawnMob(); 
+            updateUI(); 
+            renderInv(); 
+            renderEquip();
+            
+            setInterval(() => { let s = calcStats(); if(s.autoc > 0) { for(let i=0; i<s.autoc; i++) attack(); } }, 1000);
+            setInterval(() => { game.rate = Math.max(5, game.rate + (Math.random() > 0.5 ? 1 : -1)); document.getElementById('cur-rate').innerText = game.rate; }, 3000);
+            
+            // 자동 저장 (30초)
+            setInterval(saveGameData, 30000);
+        }
+
+        function saveGameData() {
+            if (!userId) return;
+            let s = calcStats();
+            fetch(SERVER_URL, {
+                method: "POST",
+                body: JSON.stringify({ action: "save", id: userId, data: game, score: s.cp })
+            })
+            .then(res => res.json())
+            .then(res => {
+                if(res.result === "success") console.log("저장 완료");
+            })
+            .catch(err => console.log("저장 실패"));
+        }
+
+        function updateRanking() {
+            const listEl = document.getElementById('ranking-list');
+            listEl.innerHTML = '<div style="padding:20px; text-align:center;">로딩 중...</div>';
+            
+            // 내 정보 우선 저장
+            saveGameData();
+
+            setTimeout(() => {
+                fetch(`${SERVER_URL}?action=ranking`)
+                .then(res => res.json())
+                .then(rankData => {
+                    listEl.innerHTML = '';
+                    rankData.forEach((r, idx) => {
+                        const rank = idx + 1;
+                        let rankClass = rank === 1 ? 'rank-1' : (rank === 2 ? 'rank-2' : (rank === 3 ? 'rank-3' : ''));
+                        const isMe = (r.name === userId);
+                        const row = document.createElement('div');
+                        row.className = `rank-row ${isMe ? 'my-rank' : ''}`;
+                        row.innerHTML = `
+                            <span class="${rankClass}">${rank}</span>
+                            <span class="rank-name">${isMe ? "나 ("+r.name+")" : r.name}</span>
+                            <span style="color:#cbd5e1">-</span>
+                            <span style="color:var(--cp); font-weight:bold;">${Number(r.score).toLocaleString()}</span>
+                        `;
+                        listEl.appendChild(row);
+                    });
+                })
+                .catch(err => listEl.innerHTML = '<div style="padding:10px;">로드 실패</div>');
+            }, 1000);
+        }
+
+        class Item {
+            constructor(type) {
+                this.id = Date.now() + Math.random();
+                this.type = type;
+                let rIdx = Math.random() > 0.98 ? 3 : (Math.random() > 0.9 ? 2 : (Math.random() > 0.7 ? 1 : 0));
+                this.rank = ranks[rIdx];
+                this.price = Math.floor(10 * this.rank.mul);
+                this.affixCount = 0; 
+                this.level = 0; 
+                
+                const uPool = [{n:"힘", c:"str"}, {n:"민첩", c:"agi"}, {n:"지능", c:"int"}];
+                this.uniqueOpt = { ...uPool[Math.floor(Math.random()*3)], val: Math.floor(this.rank.mul * 5), upgLevel: 0 };
+
+                this.baseOpts = [];
+                const bPool = [
+                    { n:"공격력", c:"atk", u:"" },
+                    { n:"공격력 증가", c:"atkp", u:"%" },
+                    { n:"크리티컬 확률", c:"crit", u:"%" },
+                    { n:"크리티컬 데미지", c:"cdmg", u:"%" }
+                ];
+                let bCnt = (rIdx === 3) ? 4 : 2;
+                let shuffled = [...bPool].sort(() => 0.5 - Math.random());
+                
+                for(let i=0; i<bCnt; i++) {
+                    let opt = shuffled[i];
+                    let val = Math.floor(this.rank.mul * (opt.u==='%' ? 2 : 10));
+                    if(opt.c === 'crit') val = Math.max(1, Math.floor(val * 0.25));
+                    
+                    let isAffix = Math.random() < 0.25;
+                    if(isAffix) {
+                        val = Math.floor(val * 2.5);
+                        this.affixCount++;
+                    }
+                    this.baseOpts.push({...opt, val: val, isAffix: isAffix, upgLevel: 0});
+                }
+
+                let stars = "★".repeat(this.affixCount);
+                if(stars) stars += " ";
+                this.name = `${stars}${this.rank.name} ${itemIcons[type]}`;
+
+                this.rareOpts = [];
+                if(rIdx >= 1) {
+                    const rPool = [{n:"힘 증가", c:"strP"}, {n:"민첩 증가", c:"agiP"}, {n:"지능 증가", c:"intP"}];
+                    let rCnt = (rIdx >= 2) ? 2 : 1;
+                    for(let i=0; i<rCnt; i++) this.rareOpts.push({...rPool[Math.floor(Math.random()*3)], val: this.rank.id * 2, u:"%"});
+                }
+
+                this.mythicOpt = null;
+                if(rIdx === 3) {
+                    const mPool = [{ n:"은화 획득량 증가", c:"sgain", val: 15, u:"%" }, { n:"경험치 획득량 증가", c:"egain", val: 15, u:"%" }];
+                    this.mythicOpt = { ...mPool[Math.floor(Math.random()*2)] };
+                }
+            }
+        }
+
+        // 스탯 계산 (성장: (Lv-1)*1%)
+        function calcStats(equipOverride = null) {
+            let s = { atk:10, atkp:0, crit:0, cdmg:150, sgain:0, egain:0, autoc:0, upg:0, strF:0, agiF:0, intF:0, strP:0, agiP:0, intP:0 };
+            
+            const growthFactor = Math.max(0, game.lv - 1) * 0.01;
+            const scale = 1 + growthFactor;
+
+            const targetEquip = equipOverride || game.equipment;
+
+            for(let k in targetEquip) {
+                let item = targetEquip[k];
+                if(!item) continue;
+                
+                const getVal = (opt) => {
+                    let upgBonus = 0;
+                    if(opt.upgLevel) {
+                        upgBonus = opt.upgLevel * (opt.u === '%' ? 0.05 : 5);
+                    }
+                    let preScale = opt.val + upgBonus;
+                    let lvBonus = preScale * growthFactor;
+                    return preScale + lvBonus;
+                };
+
+                let uVal = Math.floor(getVal(item.uniqueOpt));
+                if(item.uniqueOpt.c === "str") s.strF += uVal;
+                if(item.uniqueOpt.c === "agi") s.agiF += uVal;
+                if(item.uniqueOpt.c === "int") s.intF += uVal;
+                
+                item.baseOpts.forEach(o => s[o.c] += (o.u==='%' ? getVal(o) : Math.floor(getVal(o))));
+                
+                item.rareOpts.forEach(o => s[o.c] += Math.floor(o.val * scale));
+                if(item.mythicOpt) s[item.mythicOpt.c] += Math.floor(item.mythicOpt.val * scale);
+            }
+            
+            let ts = Math.floor((game.baseStr + s.strF) * (1 + s.strP/100));
+            let ta = Math.floor((game.baseAgi + s.agiF) * (1 + s.agiP/100));
+            let ti = Math.floor((game.baseInt + s.intF) * (1 + s.intP/100));
+
+            let finalAtk = Math.floor(s.atk * (1 + (s.atkp + ts/100)/100));
+            let finalCrit = Math.min(90, (ta/100) + s.crit);
+            let finalCdmg = s.cdmg + ta/100*3;
+            let cp = Math.floor(finalAtk * (1 + (finalCrit/100) * ((finalCdmg/100) - 1)));
+
+            return { 
+                finalAtk, crit: finalCrit, cdmg: finalCdmg, upg: ti/100*0.5, 
+                str: ts, agi: ta, int: ti, raw: s, 
+                sgain: s.sgain, egain: s.egain, autoc: s.autoc, cp: cp
+            };
+        }
+
+        function checkCpDiff(item) {
+            const currentStats = calcStats();
+            let targetSlot = item.type;
+            if(item.type === 'ring') {
+                if(!game.equipment.ring1) targetSlot = 'ring1';
+                else if(!game.equipment.ring2) targetSlot = 'ring2';
+                else {
+                    const equip1 = { ...game.equipment, ring1: item };
+                    const equip2 = { ...game.equipment, ring2: item };
+                    return Math.max(calcStats(equip1).cp, calcStats(equip2).cp) - currentStats.cp;
+                }
+            }
+            const tempEquip = { ...game.equipment };
+            tempEquip[targetSlot] = item;
+            return calcStats(tempEquip).cp - currentStats.cp;
+        }
+
+        // --- 강화 시스템 ---
+        function renderUpgradeUI() {
+            const item = game.inventory[game.upgradeTargetIdx];
+            const slotEl = document.getElementById('upg-target-slot');
+            const infoEl = document.getElementById('upg-info-area');
+            const btn = document.getElementById('upg-action-btn');
+
+            if(!item) {
+                slotEl.innerHTML = '<span style="font-size:0.8rem; color:#666;">Empty</span>';
+                slotEl.className = 'item-slot';
+                infoEl.innerText = "인벤토리에서 아이템을 선택하세요.";
+                btn.disabled = true;
+                btn.innerText = "강화하기";
+                return;
+            }
+
+            slotEl.className = `item-slot border-${item.rank.id === 3 ? 'legend' : (item.rank.id === 2 ? 'epic' : (item.rank.id === 1 ? 'rare' : 'common'))}`;
+            let stars = item.affixCount > 0 ? `<div class="slot-stars">${"★".repeat(item.affixCount)}</div>` : "";
+            slotEl.innerHTML = `${stars}${itemIcons[item.type]}<div class="slot-lv">+${item.level}</div>`;
+
+            const cost = Math.floor(100 * (item.rank.mul * 2) * Math.pow(1.5, item.level));
+            const baseChance = 100 - (item.level * 5);
+            const s = calcStats();
+            const chance = Math.min(100, Math.max(5, baseChance + s.upg));
+
+            infoEl.innerHTML = `
+                <div style="font-weight:bold; color:${item.rank.txt}; margin-bottom:5px;">${item.name} (+${item.level})</div>
+                <div>필요 은화: <span style="color:${game.silver >= cost ? 'white' : '#ef4444'}">${cost.toLocaleString()}</span></div>
+                <div>성공 확률: <span style="color:#22c55e">${chance.toFixed(1)}%</span></div>
+                <div style="font-size:0.8rem; color:#94a3b8; margin-top:5px; text-align:left; padding-left:20px;">
+                    • 고유 옵션: <span style="color:#22c55e">100% 상승</span><br>
+                    • 기본 옵션: <span style="color:#f97316">랜덤 1개 상승</span><br>
+                    • 상승치: Flat +5 / % +0.05%
+                </div>
+            `;
+
+            btn.disabled = false;
+            btn.onclick = () => doUpgrade(cost, chance);
+        }
+
+        function doUpgrade(cost, chance) {
+            const item = game.inventory[game.upgradeTargetIdx];
+            if(!item) return;
+            if(game.silver < cost) { log("은화가 부족합니다."); return; }
+
+            game.silver -= cost;
+            if(Math.random() * 100 < chance) {
+                item.level++;
+                item.name = item.name.replace(/\(\+\d+\)/, '').trim() + ` (+${item.level})`;
+                
+                item.uniqueOpt.upgLevel++;
+                if(item.baseOpts.length > 0) {
+                    const idx = Math.floor(Math.random() * item.baseOpts.length);
+                    item.baseOpts[idx].upgLevel++;
+                }
+
+                log(`🔨 강화 성공! ${item.name}`);
+                alert("강화 성공!");
+            } else {
+                log("🔨 강화 실패...");
+            }
+            renderUpgradeUI();
+            updateUI();
+        }
+
+        function moveToUpgrade(idx) {
+            game.upgradeTargetIdx = idx;
+            closeModal('item-modal');
+            showMain('upgrade');
+            renderUpgradeUI();
+        }
+
+        function expandInventory() {
+            if(game.gold >= game.invCost) {
+                game.gold -= game.invCost;
+                game.invMax += 4;
+                game.invCost += 50;
+                updateUI();
+                renderInv();
+                log(`가방 확장 완료! (${game.invMax}칸)`);
+            } else log("골드가 부족합니다.");
+        }
+
+        function spawnMob() { game.mobMax = Math.floor(100 * Math.pow(1.5, game.floor-1)); game.mobHp = game.mobMax; }
+        function changeFloor(v) { let n = game.floor+v; if(n>0 && n<=game.maxFloor) { game.floor=n; spawnMob(); updateUI(); } }
+        function addStat(t) { if(game.statPt > 0) { game['base'+t.charAt(0).toUpperCase()+t.slice(1)]++; game.statPt--; updateUI(); } }
+        function mine() { game.silver += 1; updateUI(); }
+        function trade(type) {
+            let amt = parseInt(document.getElementById('trade-amt').value) || 1;
+            if(type === 'buy') {
+                let cost = Math.floor(amt * game.rate);
+                if(game.silver >= cost) { game.silver -= cost; game.gold += Math.floor(amt * 0.97); }
+            } else {
+                if(game.gold >= amt) { game.gold -= amt; game.silver += Math.floor(amt * game.rate * 0.97); }
+            }
+            updateUI();
+        }
+        function equip() {
+            let { item, idx } = game.selected;
+            let target = item.type;
+            if(target === 'ring') {
+                if(!game.equipment.ring1) target = 'ring1';
+                else if(!game.equipment.ring2) target = 'ring2';
+                else target = 'ring1';
+            }
+            let old = game.equipment[target];
+            game.equipment[target] = item; game.inventory.splice(idx, 1);
+            if(old) game.inventory.push(old);
+            closeModal('item-modal'); renderInv(); renderEquip(); updateUI();
+        }
+        function unequip() { if(game.inventory.length < game.invMax) { game.inventory.push(game.equipment[game.selected.idx]); game.equipment[game.selected.idx] = null; closeModal('item-modal'); renderInv(); renderEquip(); updateUI(); } }
+        function sell() { game.silver += game.selected.item.price; game.inventory.splice(game.selected.idx, 1); closeModal('item-modal'); renderInv(); updateUI(); }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        
+        function showMain(id, el) { 
+            document.querySelectorAll('.game-screen').forEach(s => s.classList.remove('active')); 
+            const targetScreen = document.getElementById(id+'-screen');
+            if(targetScreen) targetScreen.classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); 
+            
+            if(el) {
+                el.classList.add('active');
+            } else {
+                const tabIndex = {'upgrade':0, 'dungeon':1, 'exchange':2, 'ranking':3}[id];
+                const tabs = document.querySelectorAll('.nav-item');
+                if(tabs[tabIndex]) tabs[tabIndex].classList.add('active');
+            }
+            
+            if(id === 'ranking') updateRanking();
+        }
+
+        function showSub(id, el) { document.querySelectorAll('.content-area > div').forEach(d => d.style.display = 'none'); document.getElementById(id).style.display = 'block'; document.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
+        function log(m) { document.getElementById('log').innerText = m; }
+        function testDraw() { if(game.inventory.length < game.invMax) gainItem(new Item(Object.keys(itemIcons)[Math.floor(Math.random()*8)])); }
+    </script>
+</body>
+</html>
